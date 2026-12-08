@@ -17,7 +17,10 @@
     "react": "19.0.0",
     "react-native": "0.79.0",
     "zod": "^3.24.0",
-    "zustand": "^5.0.0"
+    "zustand": "^5.0.0",
+    "expo-asset": "~11.1.7",
+    "expo-file-system": "~18.1.11",
+    "expo-document-picker": "~13.1.6"
   },
   "devDependencies": {
     "@types/jest": "^29.5.0",
