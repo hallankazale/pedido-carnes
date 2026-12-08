@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, feat/tabelas-fornecedores]
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -25,8 +28,29 @@ jobs:
       - run: npx expo prebuild --platform android --non-interactive
         env:
           CI: '1'
-      - run: ./gradlew assembleRelease --no-daemon
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Build APK with bounded retry for rate limits
         working-directory: android
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if ./gradlew assembleRelease --no-daemon --max-workers=2 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"; then
+              exit 0
+            fi
+            if ! grep -Eiq '429|Too Many Requests' "$RUNNER_TEMP/gradle-build.log"; then
+              exit 1
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            delay=$((attempt * 90))
+            echo "Maven rate limit; retrying after ${delay}s."
+            sleep "$delay"
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: pedido-carnes-apk
