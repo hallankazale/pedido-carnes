@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PremiumHome from "./src/presentation/PremiumHome";
 import PriceTablesScreen from "./src/presentation/PriceTablesScreen";
 import {
   Alert,
@@ -129,7 +130,7 @@ export default function App() {
   return (
     <SafeAreaView style={styles.container}>
       {screen === "home" && (
-        <HomeScreen
+        <PremiumHome
           supplierCount={suppliers.length}
           productCount={products.length}
           onNewOrder={startOrder}
@@ -173,22 +174,6 @@ export default function App() {
         />
       )}
     </SafeAreaView>
-  );
-}
-
-function HomeScreen(props: { supplierCount: number; productCount: number; onNewOrder: () => void; onOpenSuppliers: () => void; onOpenProducts: () => void; onOpenPriceTables: () => void }) {
-  return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.eyebrow}>PEDIDOS DO AÇOUGUE</Text>
-      <Text style={styles.title}>Pedido de Carnes</Text>
-      <Text style={styles.subtitle}>Monte o pedido em poucos toques e envie a mensagem pronta ao fornecedor.</Text>
-      <TouchableOpacity style={styles.primaryButton} onPress={props.onNewOrder}><Text style={styles.primaryButtonText}>+ Novo pedido</Text></TouchableOpacity>
-      <View style={styles.grid}>
-        <MenuCard title="Fornecedores" description={`${props.supplierCount} cadastrado(s)`} onPress={props.onOpenSuppliers} />
-        <MenuCard title="Produtos" description={`${props.productCount} cadastrado(s)`} onPress={props.onOpenProducts} />
-        <MenuCard title="Tabelas de preços" description="Importar e comparar preços dos fornecedores" onPress={props.onOpenPriceTables} />
-      </View>
-    </ScrollView>
   );
 }
 
@@ -280,13 +265,13 @@ function ProductsScreen(props: { products: ProductRecord[]; onBack: () => void; 
 function OptionButton(props: { label: string; selected: boolean; onPress: () => void }) { return <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: props.selected }} style={[styles.optionButton, props.selected && styles.optionButtonSelected]} onPress={props.onPress}><Text style={[styles.optionText, props.selected && styles.optionTextSelected]}>{props.selected ? "✓ " : ""}{props.label}</Text></TouchableOpacity>; }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F6F5F1" }, centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }, content: { flexGrow: 1, padding: 22, paddingBottom: 40, gap: 14 },
-  eyebrow: { fontSize: 12, fontWeight: "800", letterSpacing: 1.5, color: "#68717B" }, title: { fontSize: 34, lineHeight: 40, fontWeight: "900", color: "#1C252E" }, subtitle: { fontSize: 16, lineHeight: 24, color: "#5D6873" },
-  primaryButton: { minHeight: 56, borderRadius: 16, backgroundColor: "#8B1E2D", alignItems: "center", justifyContent: "center", paddingHorizontal: 18 }, whatsappButton: { minHeight: 58, borderRadius: 16, backgroundColor: "#167C4A", alignItems: "center", justifyContent: "center", paddingHorizontal: 18 }, primaryButtonText: { fontSize: 16, fontWeight: "800", color: "#FFFFFF" },
-  grid: { gap: 12, marginTop: 6 }, card: { minHeight: 100, borderRadius: 18, padding: 18, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E0D8", justifyContent: "center" }, selectedCard: { borderColor: "#8B1E2D", backgroundColor: "#F8EDEF" }, cardTitle: { fontSize: 19, fontWeight: "800", color: "#1C252E" }, cardDescription: { marginTop: 5, fontSize: 14, color: "#68717B" },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 }, backButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" }, backButtonText: { fontSize: 34, lineHeight: 36, color: "#1C252E" }, headerTitle: { flex: 1, fontSize: 27, fontWeight: "900", color: "#1C252E" },
-  input: { minHeight: 54, borderRadius: 14, borderWidth: 1, borderColor: "#D8D5CB", backgroundColor: "#FFFFFF", paddingHorizontal: 16, fontSize: 16, color: "#1C252E" }, notesInput: { minHeight: 100, paddingTop: 15, textAlignVertical: "top" }, optionRow: { flexDirection: "row", gap: 10 }, optionButton: { flex: 1, minHeight: 50, borderRadius: 14, borderWidth: 1, borderColor: "#CFCBC0", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" }, optionButtonSelected: { backgroundColor: "#F3E3E6", borderColor: "#8B1E2D" }, optionText: { fontSize: 15, fontWeight: "700", color: "#5D6873" }, optionTextSelected: { color: "#8B1E2D" },
-  sectionTitle: { marginTop: 10, fontSize: 17, fontWeight: "900", color: "#1C252E" }, listItem: { borderRadius: 15, backgroundColor: "#FFFFFF", padding: 16, borderWidth: 1, borderColor: "#E2E0D8" }, listItemTitle: { fontSize: 16, fontWeight: "800", color: "#1C252E" }, listItemDescription: { marginTop: 4, fontSize: 14, color: "#68717B" },
-  categoryBlock: { gap: 10 }, productCard: { borderRadius: 16, backgroundColor: "#FFFFFF", padding: 16, borderWidth: 1, borderColor: "#E2E0D8", gap: 10 }, quantityRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, quantityLabel: { fontSize: 15, color: "#5D6873" }, stepper: { flexDirection: "row", alignItems: "center", gap: 12 }, stepButton: { width: 42, height: 42, borderRadius: 12, backgroundColor: "#F0EEE8", alignItems: "center", justifyContent: "center" }, stepText: { fontSize: 25, fontWeight: "800", color: "#8B1E2D" }, quantityValue: { width: 34, textAlign: "center", fontSize: 18, fontWeight: "900", color: "#1C252E" },
-  summaryCard: { borderRadius: 18, padding: 18, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E0D8", gap: 9 }, summaryLine: { fontSize: 15, lineHeight: 22, color: "#35404A" }, helperText: { textAlign: "center", fontSize: 13, lineHeight: 19, color: "#68717B" },
+  container: { flex: 1, backgroundColor: "#F5F7F4" }, centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }, content: { flexGrow: 1, padding: 22, paddingBottom: 40, gap: 14 },
+  eyebrow: { fontSize: 12, fontWeight: "800", letterSpacing: 1.5, color: "#68717B" }, title: { fontSize: 34, lineHeight: 40, fontWeight: "900", color: "#183A2D" }, subtitle: { fontSize: 16, lineHeight: 24, color: "#5D6873" },
+  primaryButton: { minHeight: 56, borderRadius: 16, backgroundColor: "#245B43", alignItems: "center", justifyContent: "center", paddingHorizontal: 18 }, whatsappButton: { minHeight: 58, borderRadius: 16, backgroundColor: "#167C4A", alignItems: "center", justifyContent: "center", paddingHorizontal: 18 }, primaryButtonText: { fontSize: 16, fontWeight: "800", color: "#FFFFFF" },
+  grid: { gap: 12, marginTop: 6 }, card: { minHeight: 100, borderRadius: 18, padding: 18, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E9E2", justifyContent: "center" }, selectedCard: { borderColor: "#245B43", backgroundColor: "#E9F1E9" }, cardTitle: { fontSize: 19, fontWeight: "800", color: "#183A2D" }, cardDescription: { marginTop: 5, fontSize: 14, color: "#68717B" },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 }, backButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" }, backButtonText: { fontSize: 34, lineHeight: 36, color: "#183A2D" }, headerTitle: { flex: 1, fontSize: 27, fontWeight: "900", color: "#183A2D" },
+  input: { minHeight: 54, borderRadius: 14, borderWidth: 1, borderColor: "#DCE5DC", backgroundColor: "#FFFFFF", paddingHorizontal: 16, fontSize: 16, color: "#183A2D" }, notesInput: { minHeight: 100, paddingTop: 15, textAlignVertical: "top" }, optionRow: { flexDirection: "row", gap: 10 }, optionButton: { flex: 1, minHeight: 50, borderRadius: 14, borderWidth: 1, borderColor: "#CFCBC0", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" }, optionButtonSelected: { backgroundColor: "#E9F1E9", borderColor: "#245B43" }, optionText: { fontSize: 15, fontWeight: "700", color: "#5D6873" }, optionTextSelected: { color: "#245B43" },
+  sectionTitle: { marginTop: 10, fontSize: 17, fontWeight: "900", color: "#183A2D" }, listItem: { borderRadius: 15, backgroundColor: "#FFFFFF", padding: 16, borderWidth: 1, borderColor: "#E2E9E2" }, listItemTitle: { fontSize: 16, fontWeight: "800", color: "#183A2D" }, listItemDescription: { marginTop: 4, fontSize: 14, color: "#68717B" },
+  categoryBlock: { gap: 10 }, productCard: { borderRadius: 16, backgroundColor: "#FFFFFF", padding: 16, borderWidth: 1, borderColor: "#E2E9E2", gap: 10 }, quantityRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, quantityLabel: { fontSize: 15, color: "#5D6873" }, stepper: { flexDirection: "row", alignItems: "center", gap: 12 }, stepButton: { width: 42, height: 42, borderRadius: 12, backgroundColor: "#EAF2E9", alignItems: "center", justifyContent: "center" }, stepText: { fontSize: 25, fontWeight: "800", color: "#245B43" }, quantityValue: { width: 34, textAlign: "center", fontSize: 18, fontWeight: "900", color: "#183A2D" },
+  summaryCard: { borderRadius: 18, padding: 18, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E9E2", gap: 9 }, summaryLine: { fontSize: 15, lineHeight: 22, color: "#35404A" }, helperText: { textAlign: "center", fontSize: 13, lineHeight: 19, color: "#68717B" },
 });
