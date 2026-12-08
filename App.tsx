@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PriceTablesScreen from "./src/presentation/PriceTablesScreen";
 import {
   Alert,
   Linking,
@@ -25,7 +26,7 @@ import {
   OrderUnit,
 } from "./src/domain/order/orderMessage";
 
-type Screen = "home" | "suppliers" | "products" | "orderSupplier" | "orderItems" | "orderReview";
+type Screen = "priceTables" | "home" | "suppliers" | "products" | "orderSupplier" | "orderItems" | "orderReview";
 
 type DraftItem = {
   product: ProductRecord;
@@ -134,8 +135,10 @@ export default function App() {
           onNewOrder={startOrder}
           onOpenSuppliers={() => setScreen("suppliers")}
           onOpenProducts={() => setScreen("products")}
+          onOpenPriceTables={() => setScreen("priceTables")}
         />
       )}
+      {screen === "priceTables" && <PriceTablesScreen onBack={() => setScreen("home")} />}
       {screen === "suppliers" && <SuppliersScreen suppliers={suppliers} onBack={() => setScreen("home")} onCreated={refreshData} />}
       {screen === "products" && <ProductsScreen products={products} onBack={() => setScreen("home")} onCreated={refreshData} />}
       {screen === "orderSupplier" && (
@@ -173,7 +176,7 @@ export default function App() {
   );
 }
 
-function HomeScreen(props: { supplierCount: number; productCount: number; onNewOrder: () => void; onOpenSuppliers: () => void; onOpenProducts: () => void }) {
+function HomeScreen(props: { supplierCount: number; productCount: number; onNewOrder: () => void; onOpenSuppliers: () => void; onOpenProducts: () => void; onOpenPriceTables: () => void }) {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.eyebrow}>PEDIDOS DO AÇOUGUE</Text>
@@ -183,6 +186,7 @@ function HomeScreen(props: { supplierCount: number; productCount: number; onNewO
       <View style={styles.grid}>
         <MenuCard title="Fornecedores" description={`${props.supplierCount} cadastrado(s)`} onPress={props.onOpenSuppliers} />
         <MenuCard title="Produtos" description={`${props.productCount} cadastrado(s)`} onPress={props.onOpenProducts} />
+        <MenuCard title="Tabelas de preços" description="Importar e comparar preços dos fornecedores" onPress={props.onOpenPriceTables} />
       </View>
     </ScrollView>
   );
