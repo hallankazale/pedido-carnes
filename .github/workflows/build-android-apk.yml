@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, feat/tabelas-fornecedores]
+    paths-ignore:
+      - '.github/workflows/android-screenshots.yml'
+      - 'scripts/capture_android.py'
 concurrency:
   group: android-apk-${{ github.ref }}
   cancel-in-progress: true
@@ -61,6 +64,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: pedido-carnes-apk
@@ -77,22 +81,21 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            mkdir -p screenshots
             adb install "$(find apk -name '*.apk' -print -quit)"
-            adb shell wm size 1080x2400
-            adb shell wm density 420
-            adb shell monkey -p com.hallan.pedidocarnes -c android.intent.category.LAUNCHER 1
-            sleep 12
-            adb shell uiautomator dump /sdcard/window.xml
-            adb pull /sdcard/window.xml screenshots/home.xml
-            adb exec-out screencap -p > screenshots/home.png
-            python -c 'import xml.etree.ElementTree as E,re,subprocess; n=next(n for n in E.parse("screenshots/home.xml").iter("node") if n.get("content-desc","")=="Tabelas de preços" or n.get("text","")=="Tabelas de preços" or n.get("text","")=="Preços"); a=list(map(int,re.findall(r"\d+",n.get("bounds","")))); subprocess.run(["adb","shell","input","tap",str((a[0]+a[2])//2),str((a[1]+a[3])//2)],check=True)'
-            sleep 3
-            adb exec-out screencap -p > screenshots/tabelas.png
+            python scripts/capture_android.py
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: success()
         with:
           name: capturas-android-premium
           path: screenshots/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: diagnostico-capturas
+          path: diagnostics/
+          if-no-files-found: ignore
