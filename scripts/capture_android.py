@@ -66,7 +66,12 @@ try:
     adb("shell", "wm", "density", "420")
     adb("shell", "am", "force-stop", "com.google.android.apps.nexuslauncher")
     launch()
-    raw, nodes = await_screen(["CENTRAL DO COMPRADOR", "Suas compras"], recover_launcher=True)
+    raw, nodes = await_screen(["Seus dados iniciais", "CENTRAL DO COMPRADOR", "Suas compras"], recover_launcher=True)
+    skip = next((n for n in nodes if any("Continuar sem importar" in v for v in values(n))), None)
+    if skip is not None:
+        capture("ativacao", raw)
+        tap(skip)
+        raw, nodes = await_screen(["CENTRAL DO COMPRADOR", "Suas compras"])
     capture("home", raw)
     candidates = [n for n in nodes if any(v in ("Tabelas de preços", "Preços") for v in values(n))]
     if not candidates:
