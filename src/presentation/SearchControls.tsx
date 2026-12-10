@@ -1,0 +1,9 @@
+import {Feather} from "@expo/vector-icons";
+import {ScrollView,StyleSheet,Text,TextInput,TouchableOpacity,View} from "react-native";
+export function SearchField({value,onChange,placeholder="Pesquisar produto..."}:{value:string;onChange:(v:string)=>void;placeholder?:string}){
+ return <View style={s.search}><Feather name="search" size={20} color="#527360"/><TextInput style={s.input} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#68766D" autoCorrect={false} accessibilityLabel={placeholder}/>{!!value&&<TouchableOpacity accessibilityLabel="Limpar pesquisa" onPress={()=>onChange("")} style={s.clear}><Feather name="x" size={20} color="#527360"/></TouchableOpacity>}</View>;
+}
+export function FilterTabs({values,selected,onSelect}:{values:string[];selected:string;onSelect:(v:string)=>void}){
+ return <View><ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.tabs}>{values.map(value=><TouchableOpacity key={value} accessibilityRole="button" accessibilityState={{selected:selected===value}} onPress={()=>onSelect(value)} style={[s.tab,selected===value&&s.selected]}><Text style={[s.label,selected===value&&s.active]}>{value}</Text></TouchableOpacity>)}</ScrollView></View>;
+}
+const s=StyleSheet.create({search:{flexDirection:"row",alignItems:"center",backgroundColor:"#FFF",borderColor:"#DCE5DC",borderWidth:1,borderRadius:15,paddingHorizontal:12,minHeight:52,gap:8},input:{flex:1,color:"#183A2D",fontSize:16,paddingVertical:12},clear:{minWidth:36,minHeight:40,justifyContent:"center",alignItems:"center"},tabs:{gap:8,paddingVertical:4,paddingRight:6},tab:{minHeight:44,paddingHorizontal:14,justifyContent:"center",borderRadius:24,backgroundColor:"#FFF",borderColor:"#DCE5DC",borderWidth:1},selected:{backgroundColor:"#245B43",borderColor:"#245B43"},label:{color:"#245B43",fontSize:13,fontWeight:"700"},active:{color:"#FFF"}});

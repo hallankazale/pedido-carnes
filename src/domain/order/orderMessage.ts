@@ -1,4 +1,4 @@
-export type OrderUnit = "BOX" | "UNIT";
+export type OrderUnit = "BOX" | "UNIT" | "PIECE" | "TRAY";
 
 export interface OrderMessageItem {
   productName: string;
@@ -10,6 +10,8 @@ export interface OrderMessageItem {
 const UNIT_LABELS: Record<OrderUnit, { singular: string; plural: string }> = {
   BOX: { singular: "caixa", plural: "caixas" },
   UNIT: { singular: "unidade", plural: "unidades" },
+  PIECE: { singular: "peça", plural: "peças" },
+  TRAY: { singular: "bandeja", plural: "bandejas" },
 };
 
 function formatItem(item: OrderMessageItem): string {
