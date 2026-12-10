@@ -12,6 +12,7 @@ export default function PremiumHome(p: Props) {
         <View style={s.date}><Feather name="calendar" size={14} color="#68766D"/><Text style={s.dateText}>{day}</Text></View>
       </View>
       <View style={s.intro}><Text style={s.kicker}>CENTRAL DO COMPRADOR</Text><Text style={s.title}>Suas compras,{"\n"}sob controle.</Text><Text style={s.subtitle}>Organize fornecedores, consulte preços e prepare pedidos em poucos toques.</Text></View>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Pesquisar produtos" style={s.catalog} onPress={p.onOpenProducts}><Feather name="search" size={22} color="#245B43"/><Text style={[s.small,{flex:1,fontSize:15}]}>Pesquisar produtos...</Text><Feather name="chevron-right" size={20} color="#64766A"/></TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Novo pedido" activeOpacity={0.88} style={s.hero} onPress={p.onNewOrder}>
         <View style={s.heroTop}><View style={s.heroIcon}><Feather name="shopping-cart" color="#F1D9A7" size={25}/></View><Text style={s.heroTag}>AÇÃO PRINCIPAL</Text></View>
         <Text style={s.heroTitle}>Novo pedido</Text><Text style={s.heroDescription}>Monte sua lista e envie ao fornecedor.</Text>
@@ -32,7 +33,8 @@ export default function PremiumHome(p: Props) {
     </ScrollView>
     <View style={s.nav}>
       <Nav icon="home" label="Início" selected action={()=>{}}/>
-      <Nav icon="users" label="Fornecedores" action={p.onOpenSuppliers}/>
+      <Nav icon="clipboard" label="Pedidos" action={p.onOpenHistory}/>
+      <Nav icon="users" label="Fornec." action={p.onOpenSuppliers}/>
       <Nav icon="box" label="Produtos" action={p.onOpenProducts}/>
       <Nav icon="bar-chart-2" label="Preços" action={p.onOpenPriceTables}/>
     </View>
