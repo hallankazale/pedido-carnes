@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 type IconName = keyof typeof Feather.glyphMap;
-type Props = {supplierCount:number; productCount:number; onNewOrder:()=>void; onOpenSuppliers:()=>void; onOpenProducts:()=>void; onOpenPriceTables:()=>void; onOpenHistory:()=>void};
+type Props = {supplierCount:number; productCount:number; onNewOrder:()=>void; onOpenSuppliers:()=>void; onOpenProducts:()=>void; onOpenPriceTables:()=>void; onOpenHistory:()=>void; onSetup?:()=>void};
 export default function PremiumHome(p: Props) {
   const day = new Intl.DateTimeFormat("pt-BR",{day:"numeric",month:"long"}).format(new Date());
   return <View style={s.page}>
@@ -27,6 +27,7 @@ export default function PremiumHome(p: Props) {
         <View style={s.catalogIcon}><Feather name="bar-chart-2" size={23} color="#245B43"/></View><View style={{flex:1,gap:4}}><Text style={s.cardTitle}>Tabelas de preços</Text><Text style={s.small}>Importe listas e compare valores.</Text></View><Feather name="chevron-right" size={21} color="#64766A"/>
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" style={s.catalog} onPress={p.onOpenHistory}><View style={s.catalogIcon}><Feather name="clipboard" size={23} color="#245B43"/></View><View style={{flex:1,gap:4}}><Text style={s.cardTitle}>Histórico de pedidos</Text><Text style={s.small}>Consulte compras e confira entregas.</Text></View><Feather name="chevron-right" size={21} color="#64766A"/></TouchableOpacity>
+      {p.onSetup&&<TouchableOpacity style={s.catalog} onPress={p.onSetup}><View style={s.catalogIcon}><Feather name="lock" size={23} color="#245B43"/></View><View style={{flex:1}}><Text style={s.cardTitle}>Ativar dados iniciais</Text><Text style={s.small}>Importe o pacote protegido.</Text></View></TouchableOpacity>}
       <View style={s.offline}><Feather name="shield" size={15} color="#426C51"/><Text style={s.offlineText}>Dados locais · Funcionamento offline</Text></View>
     </ScrollView>
     <View style={s.nav}>

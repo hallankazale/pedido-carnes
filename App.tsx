@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import PurchaseHistoryScreen from "./src/presentation/PurchaseHistoryScreen";
 import { importOrders } from "./src/infrastructure/database/purchaseHistory";
 import { localDate } from "./src/domain/order/purchaseHistory";
+import InitialSetup from "./src/presentation/InitialSetup";
 import PremiumHome from "./src/presentation/PremiumHome";
 import PriceTablesScreen from "./src/presentation/PriceTablesScreen";
 import {
@@ -19,6 +20,8 @@ import {
   createProduct,
   createSupplier,
   initializeDatabase,
+  isSeedApplied,
+  updateSupplierContact,
   listProducts,
   listSuppliers,
   ProductRecord,
@@ -30,7 +33,7 @@ import {
   OrderUnit,
 } from "./src/domain/order/orderMessage";
 
-type Screen = "history" | "priceTables" | "home" | "suppliers" | "products" | "orderSupplier" | "orderItems" | "orderReview";
+type Screen = "setup" | "history" | "priceTables" | "home" | "suppliers" | "products" | "orderSupplier" | "orderItems" | "orderReview";
 
 type DraftItem = {
   product: ProductRecord;
@@ -41,6 +44,7 @@ type DraftItem = {
 export default function App() {
   const [screen, setScreen] = useState<Screen>("home");
   const [isReady, setIsReady] = useState(false);
+  const [seedApplied,setSeedApplied]=useState(false);
   const [suppliers, setSuppliers] = useState<SupplierRecord[]>([]);
   const [products, setProducts] = useState<ProductRecord[]>([]);
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierRecord | null>(null);
@@ -61,6 +65,7 @@ export default function App() {
       try {
         await initializeDatabase();
         await refreshData();
+        const applied=await isSeedApplied();setSeedApplied(applied);if(!applied)setScreen("setup");
         setIsReady(true);
       } catch {
         Alert.alert("Erro", "Não foi possível iniciar o banco offline.");
@@ -104,7 +109,7 @@ export default function App() {
     if (!selectedSupplier || !selectedItems.length || savingOrder) return;
     setSavingOrder(true);
     try {
-      await importOrders([{id:draftId,supplier:selectedSupplier.name,date:localDate(),items:selectedItems.map(i=>({product:i.product.name,quantity:i.quantity,unit:i.unit==="BOX"?"cx":"un",delivery:"pending"}))}]);
+      await importOrders([{id:draftId,supplier:selectedSupplier.name,date:localDate(),items:selectedItems.map(i=>({product:i.product.name,quantity:i.quantity,unit:i.unit==="BOX"?"cx":i.unit==="PIECE"?"pç":i.unit==="TRAY"?"bd":"un",delivery:"pending"}))}]);
       setScreen("history");
     } catch {Alert.alert("Erro","Não foi possível salvar o pedido.");}
     finally {setSavingOrder(false);}
@@ -130,6 +135,7 @@ export default function App() {
     });
 
     const phone = normalizeBrazilianWhatsApp(selectedSupplier.whatsapp);
+    if(!/^55\d{10,11}$/.test(phone)){Alert.alert("Contato não cadastrado","Adicione o WhatsApp do fornecedor antes de enviar.");return;}
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 
     try {
@@ -154,8 +160,10 @@ export default function App() {
           onOpenProducts={() => setScreen("products")}
           onOpenPriceTables={() => setScreen("priceTables")}
           onOpenHistory={() => setScreen("history")}
+          onSetup={seedApplied?undefined:()=>setScreen("setup")}
         />
       )}
+      {screen === "setup" && <InitialSetup onSkip={()=>setScreen("home")} onDone={async()=>{await refreshData();setSeedApplied(true);setScreen("home");}}/>}
       {screen === "history" && <PurchaseHistoryScreen onBack={() => setScreen("home")} />}
       {screen === "priceTables" && <PriceTablesScreen onBack={() => setScreen("home")} />}
       {screen === "suppliers" && <SuppliersScreen suppliers={suppliers} onBack={() => setScreen("home")} onCreated={refreshData} />}
@@ -228,6 +236,8 @@ function OrderItemsScreen(props: { supplier: SupplierRecord; products: ProductRe
             <View key={product.id} style={styles.productCard}>
               <Text style={styles.listItemTitle}>{product.name}</Text>
               {product.allows_box ? <QuantityRow label="Caixas" quantity={props.draftItems[`${product.id}-BOX`]?.quantity ?? 0} onMinus={() => props.onChangeQuantity(product, "BOX", -1)} onPlus={() => props.onChangeQuantity(product, "BOX", 1)} /> : null}
+              {product.allows_piece ? <QuantityRow label="Peças" quantity={props.draftItems[`${product.id}-PIECE`]?.quantity ?? 0} onMinus={() => props.onChangeQuantity(product, "PIECE", -1)} onPlus={() => props.onChangeQuantity(product, "PIECE", 1)} /> : null}
+              {product.allows_tray ? <QuantityRow label="Bandejas" quantity={props.draftItems[`${product.id}-TRAY`]?.quantity ?? 0} onMinus={() => props.onChangeQuantity(product, "TRAY", -1)} onPlus={() => props.onChangeQuantity(product, "TRAY", 1)} /> : null}
               {product.allows_unit ? <QuantityRow label="Unidades" quantity={props.draftItems[`${product.id}-UNIT`]?.quantity ?? 0} onMinus={() => props.onChangeQuantity(product, "UNIT", -1)} onPlus={() => props.onChangeQuantity(product, "UNIT", 1)} /> : null}
             </View>
           ))}
@@ -257,7 +267,7 @@ function OrderReviewScreen(props: { supplier: SupplierRecord; items: DraftItem[]
       <ScreenHeader title="Revisar pedido" onBack={props.onBack} />
       <View style={styles.summaryCard}>
         <Text style={styles.cardTitle}>{props.supplier.name}</Text>
-        {props.items.map((item) => <Text key={`${item.product.id}-${item.unit}`} style={styles.summaryLine}>• {item.quantity} {item.unit === "BOX" ? (item.quantity === 1 ? "caixa" : "caixas") : (item.quantity === 1 ? "unidade" : "unidades")} de {item.product.name}</Text>)}
+        {props.items.map((item) => <Text key={`${item.product.id}-${item.unit}`} style={styles.summaryLine}>• {item.quantity} {({BOX:["caixa","caixas"],UNIT:["unidade","unidades"],PIECE:["peça","peças"],TRAY:["bandeja","bandejas"]}[item.unit][item.quantity===1?0:1])} de {item.product.name}</Text>)}
       </View>
       <TextInput style={styles.input} placeholder="Nome do responsável" value={props.responsibleName} onChangeText={props.onResponsibleChange} />
       <TextInput style={[styles.input, styles.notesInput]} placeholder="Observação opcional" multiline value={props.notes} onChangeText={props.onNotesChange} />
@@ -272,15 +282,15 @@ function MenuCard(props: { title: string; description: string; onPress: () => vo
 function ScreenHeader(props: { title: string; onBack: () => void }) { return <View style={styles.header}><TouchableOpacity onPress={props.onBack} style={styles.backButton}><Text style={styles.backButtonText}>‹</Text></TouchableOpacity><Text style={styles.headerTitle}>{props.title}</Text></View>; }
 
 function SuppliersScreen(props: { suppliers: SupplierRecord[]; onBack: () => void; onCreated: () => Promise<void> }) {
-  const [name, setName] = useState(""); const [whatsapp, setWhatsapp] = useState("");
-  async function handleCreate(): Promise<void> { if (name.trim().length < 2 || whatsapp.replace(/\D/g, "").length < 10) { Alert.alert("Dados incompletos", "Informe o nome e um WhatsApp válido."); return; } await createSupplier(name, whatsapp); setName(""); setWhatsapp(""); await props.onCreated(); }
-  return <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"><ScreenHeader title="Fornecedores" onBack={props.onBack} /><TextInput style={styles.input} placeholder="Nome do fornecedor" value={name} onChangeText={setName} /><TextInput style={styles.input} placeholder="WhatsApp com DDD" keyboardType="phone-pad" value={whatsapp} onChangeText={setWhatsapp} /><TouchableOpacity style={styles.primaryButton} onPress={() => void handleCreate()}><Text style={styles.primaryButtonText}>Salvar fornecedor</Text></TouchableOpacity><Text style={styles.sectionTitle}>Cadastrados</Text>{props.suppliers.map((supplier) => <View key={supplier.id} style={styles.listItem}><Text style={styles.listItemTitle}>{supplier.name}</Text><Text style={styles.listItemDescription}>{supplier.whatsapp}</Text></View>)}</ScrollView>;
+ const [name,setName]=useState("");const [whatsapp,setWhatsapp]=useState("");const [editing,setEditing]=useState<number|null>(null);const [busy,setBusy]=useState(false);
+ async function save(){if(busy)return;setBusy(true);try{if(editing!==null){await updateSupplierContact(editing,whatsapp);}else{if(name.trim().length<2||whatsapp.replace(/\D/g,"").length<10){Alert.alert("Dados incompletos","Informe nome e WhatsApp.");return;}await createSupplier(name,whatsapp);}setName("");setWhatsapp("");setEditing(null);await props.onCreated();}catch{Alert.alert("Erro","Confira o contato e tente novamente.");}finally{setBusy(false);}}
+ return <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"><ScreenHeader title="Fornecedores" onBack={props.onBack}/><TextInput style={styles.input} placeholder="Nome do fornecedor" editable={editing===null&&!busy} value={name} onChangeText={setName}/><TextInput style={styles.input} placeholder="WhatsApp com DDD" keyboardType="phone-pad" value={whatsapp} onChangeText={setWhatsapp}/><TouchableOpacity disabled={busy} style={styles.primaryButton} onPress={()=>void save()}><Text style={styles.primaryButtonText}>{editing===null?"Salvar fornecedor":"Atualizar contato"}</Text></TouchableOpacity>{editing!==null&&<TouchableOpacity onPress={()=>{setEditing(null);setName("");setWhatsapp("");}}><Text style={styles.subtitle}>Cancelar edição</Text></TouchableOpacity>}<Text style={styles.sectionTitle}>Cadastrados</Text>{props.suppliers.map(supplier=><TouchableOpacity key={supplier.id} style={styles.listItem} onPress={()=>{setEditing(supplier.id);setName(supplier.name);setWhatsapp(supplier.whatsapp);}}><Text style={styles.listItemTitle}>{supplier.name}</Text><Text style={styles.listItemDescription}>{supplier.whatsapp||"Contato a confirmar"} · Toque para editar</Text></TouchableOpacity>)}</ScrollView>;
 }
 
 function ProductsScreen(props: { products: ProductRecord[]; onBack: () => void; onCreated: () => Promise<void> }) {
-  const [name, setName] = useState(""); const [category, setCategory] = useState("Caixaria"); const [allowsBox, setAllowsBox] = useState(true); const [allowsUnit, setAllowsUnit] = useState(false);
-  async function handleCreate(): Promise<void> { if (name.trim().length < 2 || category.trim().length < 2) { Alert.alert("Dados incompletos", "Informe o produto e a categoria."); return; } if (!allowsBox && !allowsUnit) { Alert.alert("Unidade obrigatória", "Marque caixa, unidade ou as duas opções."); return; } await createProduct({ name, category, allowsBox, allowsUnit }); setName(""); await props.onCreated(); }
-  return <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"><ScreenHeader title="Produtos" onBack={props.onBack} /><TextInput style={styles.input} placeholder="Nome da carne" value={name} onChangeText={setName} /><TextInput style={styles.input} placeholder="Categoria" value={category} onChangeText={setCategory} /><View style={styles.optionRow}><OptionButton label="Caixa" selected={allowsBox} onPress={() => setAllowsBox(!allowsBox)} /><OptionButton label="Unidade" selected={allowsUnit} onPress={() => setAllowsUnit(!allowsUnit)} /></View><TouchableOpacity style={styles.primaryButton} onPress={() => void handleCreate()}><Text style={styles.primaryButtonText}>Salvar produto</Text></TouchableOpacity><Text style={styles.sectionTitle}>Cadastrados</Text>{props.products.map((product) => <View key={product.id} style={styles.listItem}><Text style={styles.listItemTitle}>{product.name}</Text><Text style={styles.listItemDescription}>{product.category} · {product.allows_box ? "Caixa" : ""}{product.allows_box && product.allows_unit ? " e " : ""}{product.allows_unit ? "Unidade" : ""}</Text></View>)}</ScrollView>;
+  const [name, setName] = useState(""); const [category, setCategory] = useState("Caixaria"); const [allowsBox, setAllowsBox] = useState(true); const [allowsUnit, setAllowsUnit] = useState(false); const [allowsPiece,setAllowsPiece]=useState(false);const [allowsTray,setAllowsTray]=useState(false);
+  async function handleCreate(): Promise<void> { if (name.trim().length < 2 || category.trim().length < 2) { Alert.alert("Dados incompletos", "Informe o produto e a categoria."); return; } if (!allowsBox && !allowsUnit && !allowsPiece && !allowsTray) { Alert.alert("Unidade obrigatória", "Marque pelo menos uma unidade comercial."); return; } await createProduct({ name, category, allowsBox, allowsUnit, allowsPiece, allowsTray }); setName(""); await props.onCreated(); }
+  return <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"><ScreenHeader title="Produtos" onBack={props.onBack} /><TextInput style={styles.input} placeholder="Nome da carne" value={name} onChangeText={setName} /><TextInput style={styles.input} placeholder="Categoria" value={category} onChangeText={setCategory} /><View style={styles.optionRow}><OptionButton label="Caixa" selected={allowsBox} onPress={() => setAllowsBox(!allowsBox)} /><OptionButton label="Unidade" selected={allowsUnit} onPress={() => setAllowsUnit(!allowsUnit)} /></View><View style={styles.optionRow}><OptionButton label="Peça" selected={allowsPiece} onPress={()=>setAllowsPiece(!allowsPiece)}/><OptionButton label="Bandeja" selected={allowsTray} onPress={()=>setAllowsTray(!allowsTray)}/></View><TouchableOpacity style={styles.primaryButton} onPress={() => void handleCreate()}><Text style={styles.primaryButtonText}>Salvar produto</Text></TouchableOpacity><Text style={styles.sectionTitle}>Cadastrados</Text>{props.products.map((product) => <View key={product.id} style={styles.listItem}><Text style={styles.listItemTitle}>{product.name}</Text><Text style={styles.listItemDescription}>{product.category} · {[product.allows_box?"Caixa":"",product.allows_unit?"Unidade":"",product.allows_piece?"Peça":"",product.allows_tray?"Bandeja":""].filter(Boolean).join(" · ")}</Text></View>)}</ScrollView>;
 }
 function OptionButton(props: { label: string; selected: boolean; onPress: () => void }) { return <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: props.selected }} style={[styles.optionButton, props.selected && styles.optionButtonSelected]} onPress={props.onPress}><Text style={[styles.optionText, props.selected && styles.optionTextSelected]}>{props.selected ? "✓ " : ""}{props.label}</Text></TouchableOpacity>; }
 
