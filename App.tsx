@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import PurchaseHistoryScreen from "./src/presentation/PurchaseHistoryScreen";
+import { importOrders } from "./src/infrastructure/database/purchaseHistory";
+import { localDate } from "./src/domain/order/purchaseHistory";
 import PremiumHome from "./src/presentation/PremiumHome";
 import PriceTablesScreen from "./src/presentation/PriceTablesScreen";
 import {
@@ -27,7 +30,7 @@ import {
   OrderUnit,
 } from "./src/domain/order/orderMessage";
 
-type Screen = "priceTables" | "home" | "suppliers" | "products" | "orderSupplier" | "orderItems" | "orderReview";
+type Screen = "history" | "priceTables" | "home" | "suppliers" | "products" | "orderSupplier" | "orderItems" | "orderReview";
 
 type DraftItem = {
   product: ProductRecord;
@@ -44,6 +47,8 @@ export default function App() {
   const [draftItems, setDraftItems] = useState<Record<string, DraftItem>>({});
   const [responsibleName, setResponsibleName] = useState("");
   const [notes, setNotes] = useState("");
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [draftId,setDraftId] = useState("");
 
   async function refreshData(): Promise<void> {
     const [supplierRows, productRows] = await Promise.all([listSuppliers(), listProducts()]);
@@ -72,6 +77,7 @@ export default function App() {
       Alert.alert("Cadastre um produto", "É necessário ter pelo menos uma carne cadastrada antes de criar o pedido.");
       return;
     }
+    setDraftId("order-"+Date.now()+"-"+Math.random().toString(36).slice(2));
     setSelectedSupplier(null);
     setDraftItems({});
     setNotes("");
@@ -93,6 +99,16 @@ export default function App() {
   }
 
   const selectedItems = useMemo(() => Object.values(draftItems), [draftItems]);
+
+  async function saveDraft(): Promise<void> {
+    if (!selectedSupplier || !selectedItems.length || savingOrder) return;
+    setSavingOrder(true);
+    try {
+      await importOrders([{id:draftId,supplier:selectedSupplier.name,date:localDate(),items:selectedItems.map(i=>({product:i.product.name,quantity:i.quantity,unit:i.unit==="BOX"?"cx":"un",delivery:"pending"}))}]);
+      setScreen("history");
+    } catch {Alert.alert("Erro","Não foi possível salvar o pedido.");}
+    finally {setSavingOrder(false);}
+  }
 
   async function sendOrder(): Promise<void> {
     if (!selectedSupplier) return;
@@ -137,8 +153,10 @@ export default function App() {
           onOpenSuppliers={() => setScreen("suppliers")}
           onOpenProducts={() => setScreen("products")}
           onOpenPriceTables={() => setScreen("priceTables")}
+          onOpenHistory={() => setScreen("history")}
         />
       )}
+      {screen === "history" && <PurchaseHistoryScreen onBack={() => setScreen("home")} />}
       {screen === "priceTables" && <PriceTablesScreen onBack={() => setScreen("home")} />}
       {screen === "suppliers" && <SuppliersScreen suppliers={suppliers} onBack={() => setScreen("home")} onCreated={refreshData} />}
       {screen === "products" && <ProductsScreen products={products} onBack={() => setScreen("home")} onCreated={refreshData} />}
@@ -171,6 +189,7 @@ export default function App() {
           onNotesChange={setNotes}
           onBack={() => setScreen("orderItems")}
           onSend={() => void sendOrder()}
+          onSave={() => void saveDraft()}
         />
       )}
     </SafeAreaView>
@@ -232,7 +251,7 @@ function QuantityRow(props: { label: string; quantity: number; onMinus: () => vo
   );
 }
 
-function OrderReviewScreen(props: { supplier: SupplierRecord; items: DraftItem[]; responsibleName: string; notes: string; onResponsibleChange: (value: string) => void; onNotesChange: (value: string) => void; onBack: () => void; onSend: () => void }) {
+function OrderReviewScreen(props: { supplier: SupplierRecord; items: DraftItem[]; responsibleName: string; notes: string; onResponsibleChange: (value: string) => void; onNotesChange: (value: string) => void; onBack: () => void; onSend: () => void; onSave: () => void }) {
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <ScreenHeader title="Revisar pedido" onBack={props.onBack} />
@@ -243,6 +262,7 @@ function OrderReviewScreen(props: { supplier: SupplierRecord; items: DraftItem[]
       <TextInput style={styles.input} placeholder="Nome do responsável" value={props.responsibleName} onChangeText={props.onResponsibleChange} />
       <TextInput style={[styles.input, styles.notesInput]} placeholder="Observação opcional" multiline value={props.notes} onChangeText={props.onNotesChange} />
       <TouchableOpacity style={styles.whatsappButton} onPress={props.onSend}><Text style={styles.primaryButtonText}>Enviar pelo WhatsApp</Text></TouchableOpacity>
+      <TouchableOpacity style={styles.primaryButton} onPress={props.onSave}><Text style={styles.primaryButtonText}>Salvar no histórico</Text></TouchableOpacity>
       <Text style={styles.helperText}>O pedido é montado offline. A internet só é necessária para o WhatsApp enviar a mensagem.</Text>
     </ScrollView>
   );

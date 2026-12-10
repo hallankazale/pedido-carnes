@@ -14,8 +14,15 @@ export default function PriceTablesScreen({onBack}: {onBack: () => void}) {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [manual, setManual] = useState(false);
+  const [compareMode,setCompareMode]=useState(false);
+  const [left,setLeft]=useState<string|null>(null);
+  const [right,setRight]=useState<string|null>(null);
   useEffect(() => { let active = true; listPriceTables().then(rows => { if (active) {setTables(rows); setSelected(rows[0] ?? null);} }).catch(() => Alert.alert("Erro", "Não foi possível carregar as tabelas.")); return () => {active = false;}; }, []);
   const table = preview ?? selected;
+  const latest = tables.filter((t,i)=>!tables.some((other,j)=>j!==i&&supplierKey(t.supplier)===supplierKey(other.supplier)&&other.effectiveDate>t.effectiveDate));
+  const choices=latest.flatMap(t=>t.items.filter(i=>i.priceCents!==null).map(i=>({key:supplierKey(t.supplier)+":"+i.code,supplier:t.supplier,date:t.effectiveDate,item:i})));
+  const matching=choices.filter(c=>(c.item.description+" "+c.supplier).toLowerCase().includes(search.toLowerCase()));
+  const a=choices.find(c=>c.key===left), b=choices.find(c=>c.key===right);
   const previous = tables.find(t => table && supplierKey(t.supplier) === supplierKey(table.supplier) && t.effectiveDate < table.effectiveDate);
   const previousItems = useMemo(() => new Map(previous?.items.map(item => [item.code, item])), [previous]);
   const items = (table?.items ?? []).filter(item => (item.code + " " + item.description + " " + item.category).toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR")));
@@ -46,10 +53,17 @@ export default function PriceTablesScreen({onBack}: {onBack: () => void}) {
     } catch (error) { Alert.alert("Importação não concluída", error instanceof Error ? error.message : "Erro ao salvar."); }
     finally { setBusy(false); }
   }
+  if(compareMode)return <FlatList style={styles.page} contentContainerStyle={styles.content} data={matching} keyExtractor={c=>c.key}
+    ListHeaderComponent={<View style={styles.header}><TouchableOpacity onPress={()=>{setCompareMode(false);setSearch("");}}><Text style={styles.link}>‹ Voltar às tabelas</Text></TouchableOpacity><Text style={styles.title}>Comparar fornecedores</Text><Text style={styles.muted}>Escolha dois cortes equivalentes. Confira linha, conservação e unidade antes de comprar.</Text>
+    {[a,b].map((c,index)=><View key={index} style={styles.card}><Text style={styles.heading}>Opção {index+1}</Text><Text style={styles.muted}>{c?c.supplier+" · "+c.item.description+" · "+c.date:"Selecione abaixo"}</Text>{c&&<Text style={styles.price}>{formatPrice(c.item.priceCents)} · {c.item.unit??"Unidade a confirmar"}</Text>}</View>)}
+    {a&&b&&<View style={styles.card}><Text style={styles.heading}>{a.item.unit!==null&&a.item.unit===b.item.unit?"Diferença de preço":"Diferença nominal (unidades a verificar)"}</Text><Text style={styles.price}>{formatPrice(Math.abs(a.item.priceCents!-b.item.priceCents!))}</Text><Text style={styles.muted}>{a.item.priceCents===b.item.priceCents?"Mesmo valor nominal":(a.item.priceCents!<b.item.priceCents!?a.supplier:b.supplier)+" tem menor valor nominal"}</Text></View>}
+    <TouchableOpacity onPress={()=>{setLeft(null);setRight(null);}}><Text style={styles.link}>Limpar seleção</Text></TouchableOpacity><TextInput style={styles.search} value={search} onChangeText={setSearch} placeholder="Buscar produto ou fornecedor"/></View>}
+    renderItem={({item:c})=><TouchableOpacity style={styles.card} onPress={()=>{if(!left||right){setLeft(c.key);setRight(null);}else if(left!==c.key)setRight(c.key);}}><Text style={styles.heading}>{c.item.description}</Text><Text style={styles.muted}>{c.supplier} · {c.item.category} · {c.date}</Text><Text style={styles.price}>{formatPrice(c.item.priceCents)}</Text></TouchableOpacity>}/>;
   return <FlatList style={styles.page} contentContainerStyle={styles.content} data={items} keyExtractor={item => item.code} keyboardShouldPersistTaps="handled"
     ListHeaderComponent={<View style={styles.header}>
       <View style={styles.top}><TouchableOpacity accessibilityLabel="Voltar" style={styles.back} onPress={onBack}><Feather name="arrow-left" size={22} color="#183A2D"/></TouchableOpacity><Text style={styles.kicker}>ITÁLIA / COMPRAS</Text></View>
       <Text style={styles.title}>Tabelas de preços</Text>
+      <TouchableOpacity style={styles.button} onPress={()=>{setSearch("");setCompareMode(true);}}><Text style={styles.white}>Comparar fornecedores</Text></TouchableOpacity>
       <Text style={styles.muted}>Seu histórico de cotações em um só lugar.</Text>
       <View style={styles.hero}><View style={styles.heroIcon}><Feather name="file-plus" size={24} color="#F1D9A7"/></View><Text style={styles.heroTitle}>Nova cotação</Text><Text style={styles.heroText}>Importe a lista preparada do fornecedor. Os dados ficam no seu aparelho.</Text><TouchableOpacity style={styles.heroButton} disabled={busy} onPress={() => void selectFile()}><Feather name="upload" size={18} color="#183A2D"/><Text style={styles.heroButtonText}>Selecionar arquivo JSON</Text></TouchableOpacity></View>
       <TouchableOpacity onPress={() => setManual(value=>!value)} disabled={busy}><Text style={styles.link}>{manual?"Ocultar entrada manual":"Colar conteúdo manualmente"}</Text></TouchableOpacity>
